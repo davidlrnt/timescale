@@ -9,8 +9,10 @@ import {
   type ScaleMode,
   type Viewport,
 } from '../engine/timelineMath';
+import { THEMES, type ThemeMode } from '../theme';
 
 interface SpeedHudProps {
+  theme: ThemeMode;
   viewport: Viewport;
   scaleMode: ScaleMode;
 }
@@ -20,23 +22,24 @@ interface PaceInfo {
   color: string;
 }
 
-function classifyPace(avgGapYears: number): PaceInfo {
+function classifyPace(avgGapYears: number, theme: ThemeMode): PaceInfo {
+  const c = THEMES[theme].categoryColors;
   if (avgGapYears > 500e6) {
-    return { label: 'Cosmic Drift', color: '#9aa8c2' };
+    return { label: 'Cosmic Drift', color: c.cosmic.color };
   }
   if (avgGapYears > 10e6) {
-    return { label: 'Geological', color: '#7fb398' };
+    return { label: 'Geological', color: c.biological.color };
   }
   if (avgGapYears > 20_000) {
-    return { label: 'Evolutionary', color: '#d8b888' };
+    return { label: 'Evolutionary', color: c.human.color };
   }
   if (avgGapYears > 100) {
-    return { label: 'Historical', color: '#d4a373' };
+    return { label: 'Historical', color: c.human.color };
   }
   if (avgGapYears > 3) {
-    return { label: 'Industrial', color: '#c98e82' };
+    return { label: 'Industrial', color: c.technological.color };
   }
-  return { label: 'Exponential AI', color: '#ff5a26' };
+  return { label: 'Exponential AI', color: c.ai.color };
 }
 
 function formatCompactDuration(years: number): string {
@@ -52,7 +55,9 @@ function formatCompactDuration(years: number): string {
   return formatDuration(years);
 }
 
-export function SpeedHud({ viewport, scaleMode }: SpeedHudProps) {
+export function SpeedHud({ theme, viewport, scaleMode }: SpeedHudProps) {
+  const palette = THEMES[theme];
+
   const telemetry = useMemo(() => {
     const { leftYA, rightYA, spanYears } = getVisibleYearsBounds(
       viewport,
@@ -94,7 +99,7 @@ export function SpeedHud({ viewport, scaleMode }: SpeedHudProps) {
       }
     }
 
-    const pace = classifyPace(avgGapYears);
+    const pace = classifyPace(avgGapYears, theme);
     const midYA = Math.max(0, (leftYA + rightYA) / 2);
     const logPos = (LOG_MAX - toLogCoord(midYA)) / (LOG_MAX - LOG_MIN);
 
@@ -105,7 +110,7 @@ export function SpeedHud({ viewport, scaleMode }: SpeedHudProps) {
       pace,
       curvePos: Math.max(0, Math.min(1, logPos)),
     };
-  }, [viewport, scaleMode]);
+  }, [viewport, scaleMode, theme]);
 
   const sparkW = 112;
   const sparkH = 20;
@@ -130,21 +135,33 @@ export function SpeedHud({ viewport, scaleMode }: SpeedHudProps) {
       aria-label="Speed of Evolution telemetry"
       className="pointer-events-none flex flex-col gap-2"
     >
-      {/* Frameless architectural telemetry strip */}
       <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1.5">
         <div className="flex flex-col">
-          <span className="font-mono-num text-[9px] tracking-[0.14em] text-[#7c7b77] uppercase">
+          <span
+            className="font-mono-num text-[9px] tracking-[0.14em] uppercase"
+            style={{ color: palette.inkMuted }}
+          >
             Window
           </span>
-          <span className="font-mono-num text-sm font-medium text-[#f2f0eb]">
+          <span
+            className="font-mono-num text-sm font-medium"
+            style={{ color: palette.ink }}
+          >
             {formatCompactDuration(telemetry.spanYears)}
           </span>
         </div>
 
-        <div className="h-5 w-px self-center bg-white/[0.1]" aria-hidden="true" />
+        <div
+          className="h-5 w-px self-center"
+          style={{ backgroundColor: palette.borderStrong }}
+          aria-hidden="true"
+        />
 
         <div className="flex flex-col">
-          <span className="font-mono-num text-[9px] tracking-[0.14em] text-[#7c7b77] uppercase">
+          <span
+            className="font-mono-num text-[9px] tracking-[0.14em] uppercase"
+            style={{ color: palette.inkMuted }}
+          >
             Avg. Leap Gap
           </span>
           <span
@@ -155,10 +172,17 @@ export function SpeedHud({ viewport, scaleMode }: SpeedHudProps) {
           </span>
         </div>
 
-        <div className="h-5 w-px self-center bg-white/[0.1]" aria-hidden="true" />
+        <div
+          className="h-5 w-px self-center"
+          style={{ backgroundColor: palette.borderStrong }}
+          aria-hidden="true"
+        />
 
         <div className="flex flex-col">
-          <span className="font-mono-num text-[9px] tracking-[0.14em] text-[#7c7b77] uppercase">
+          <span
+            className="font-mono-num text-[9px] tracking-[0.14em] uppercase"
+            style={{ color: palette.inkMuted }}
+          >
             Pace · {telemetry.inViewCount} leaps
           </span>
           <div className="flex items-center gap-2.5">
@@ -180,13 +204,13 @@ export function SpeedHud({ viewport, scaleMode }: SpeedHudProps) {
                 y1={sparkH - 2}
                 x2={sparkW}
                 y2={sparkH - 2}
-                stroke="rgba(242,240,235,0.12)"
+                stroke={palette.borderStrong}
                 strokeWidth="0.75"
               />
               <path
                 d={curvePath}
                 fill="none"
-                stroke="rgba(242,240,235,0.45)"
+                stroke={palette.inkMuted}
                 strokeWidth="1"
               />
               <circle

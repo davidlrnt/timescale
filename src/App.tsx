@@ -19,12 +19,24 @@ import {
   type ScaleMode,
   type Viewport,
 } from './engine/timelineMath';
+import { THEMES, type ThemeMode } from './theme';
 
 function easeOutCubic(t: number): number {
   return 1 - Math.pow(1 - t, 3);
 }
 
+function getInitialTheme(): ThemeMode {
+  try {
+    const saved = window.localStorage.getItem('timescale-theme');
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch {
+    // ignore storage restrictions
+  }
+  return 'dark';
+}
+
 export default function App() {
+  const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
   const [scaleMode, setScaleMode] = useState<ScaleMode>('linear');
   const [viewport, setViewport] = useState<Viewport>(() =>
     getFullViewport('linear'),
@@ -37,6 +49,17 @@ export default function App() {
   const animFrameRef = useRef<number | null>(null);
   const viewportRef = useRef<Viewport>(viewport);
   viewportRef.current = viewport;
+
+  const palette = THEMES[theme];
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      window.localStorage.setItem('timescale-theme', theme);
+    } catch {
+      // ignore storage restrictions
+    }
+  }, [theme]);
 
   const cancelAnimation = useCallback(() => {
     if (animFrameRef.current !== null) {
@@ -96,6 +119,10 @@ export default function App() {
     },
     [scaleMode, cancelAnimation],
   );
+
+  const handleToggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }, []);
 
   const handleSelectPreset = useCallback(
     (preset: EraPreset) => {
@@ -246,18 +273,24 @@ export default function App() {
   }, [viewport, scaleMode]);
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#060608] text-[#f2f0eb]">
+    <div
+      className="flex h-screen w-screen flex-col overflow-hidden transition-colors duration-200"
+      style={{ backgroundColor: palette.bg, color: palette.ink }}
+    >
       <TopNav
+        theme={theme}
         scaleMode={scaleMode}
         activePresetId={activePresetId}
         onSelectPreset={handleSelectPreset}
         onToggleScale={handleToggleScale}
+        onToggleTheme={handleToggleTheme}
         onResetView={handleResetView}
         onOpenHelp={() => setShowIntro(true)}
       />
 
       <main className="relative flex-1 overflow-hidden">
         <TimelineCanvas
+          theme={theme}
           viewport={viewport}
           scaleMode={scaleMode}
           selectedMilestoneId={selectedMilestone?.id ?? null}
@@ -268,46 +301,66 @@ export default function App() {
 
         {/* Frameless Top-Left Architectural Telemetry */}
         <div className="pointer-events-none absolute top-4 left-5 z-10 flex flex-col gap-2">
-          <SpeedHud viewport={viewport} scaleMode={scaleMode} />
+          <SpeedHud theme={theme} viewport={viewport} scaleMode={scaleMode} />
 
           {/* Quiet Typographic Category Legend */}
-          <div className="hidden items-center gap-4 text-[10px] tracking-wider text-[#7c7b77] uppercase sm:flex">
-            {Object.values(CATEGORY_META).map((cat) => (
-              <span
-                key={cat.id}
-                className="font-mono-num inline-flex items-center gap-1.5"
-              >
+          <div
+            className="hidden items-center gap-4 text-[10px] tracking-wider uppercase sm:flex"
+            style={{ color: palette.inkMuted }}
+          >
+            {Object.values(CATEGORY_META).map((cat) => {
+              const catColor = palette.categoryColors[cat.id].color;
+              return (
                 <span
-                  className="h-1.5 w-1.5 rounded-full"
-                  style={{ backgroundColor: cat.color }}
-                  aria-hidden="true"
-                />
-                <span className={cat.id === 'ai' ? 'text-[#ff7847]' : ''}>
-                  {cat.label}
+                  key={cat.id}
+                  className="font-mono-num inline-flex items-center gap-1.5"
+                >
+                  <span
+                    className="h-1.5 w-1.5 rounded-full"
+                    style={{ backgroundColor: catColor }}
+                    aria-hidden="true"
+                  />
+                  <span
+                    style={{ color: cat.id === 'ai' ? catColor : undefined }}
+                  >
+                    {cat.label}
+                  </span>
                 </span>
-              </span>
-            ))}
+              );
+            })}
           </div>
         </div>
 
-        {/* Minimal Hairline Zoom Controls (bottom-left clear of axis ticks) */}
-        <div className="pointer-events-auto absolute bottom-8 left-5 z-10 flex items-center border border-white/[0.12] bg-[#060608]/90">
+        {/* Minimal Hairline Zoom Controls */}
+        <div
+          className="pointer-events-auto absolute bottom-8 left-5 z-10 flex items-center border transition-colors"
+          style={{
+            borderColor: palette.borderStrong,
+            backgroundColor: palette.scrim,
+          }}
+        >
           <button
             type="button"
             onClick={() => handleSmoothZoomAt(0.55, 0.5)}
             aria-label="Zoom in"
             title="Zoom in (+)"
-            className="font-mono-num flex h-7 w-7 cursor-pointer items-center justify-center text-xs text-[#b5b3ad] transition-colors hover:bg-white/10 hover:text-white"
+            className="font-mono-num flex h-7 w-7 cursor-pointer items-center justify-center text-xs transition-opacity hover:opacity-100"
+            style={{ color: palette.ink }}
           >
             +
           </button>
-          <div className="h-4 w-px bg-white/[0.1]" aria-hidden="true" />
+          <div
+            className="h-4 w-px"
+            style={{ backgroundColor: palette.borderStrong }}
+            aria-hidden="true"
+          />
           <button
             type="button"
             onClick={() => handleSmoothZoomAt(1.8, 0.5)}
             aria-label="Zoom out"
             title="Zoom out (-)"
-            className="font-mono-num flex h-7 w-7 cursor-pointer items-center justify-center text-xs text-[#b5b3ad] transition-colors hover:bg-white/10 hover:text-white"
+            className="font-mono-num flex h-7 w-7 cursor-pointer items-center justify-center text-xs transition-opacity hover:opacity-100"
+            style={{ color: palette.ink }}
           >
             −
           </button>
@@ -315,6 +368,7 @@ export default function App() {
 
         {/* Editorial Slide-Over Event Drawer */}
         <MilestoneDrawer
+          theme={theme}
           milestone={selectedMilestone}
           onClose={() => setSelectedMilestone(null)}
           onSelectMilestone={setSelectedMilestone}
@@ -323,12 +377,17 @@ export default function App() {
       </main>
 
       <ContextMinimap
+        theme={theme}
         viewport={viewport}
         scaleMode={scaleMode}
         onScrubToYearsAgo={handleScrubToYearsAgo}
       />
 
-      <IntroDialog open={showIntro} onClose={() => setShowIntro(false)} />
+      <IntroDialog
+        theme={theme}
+        open={showIntro}
+        onClose={() => setShowIntro(false)}
+      />
     </div>
   );
 }

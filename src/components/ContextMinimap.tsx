@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
-import { CATEGORY_META, MILESTONES } from '../data/milestones';
+import { MILESTONES } from '../data/milestones';
 import {
   formatCosmicPercent,
   getVisibleYearsBounds,
@@ -8,8 +8,10 @@ import {
   type ScaleMode,
   type Viewport,
 } from '../engine/timelineMath';
+import { THEMES, type ThemeMode } from '../theme';
 
 interface ContextMinimapProps {
+  theme: ThemeMode;
   viewport: Viewport;
   scaleMode: ScaleMode;
   onScrubToYearsAgo: (centerYearsAgo: number) => void;
@@ -25,6 +27,7 @@ function formatPixelWidth(px: number): string {
 }
 
 export function ContextMinimap({
+  theme,
   viewport,
   scaleMode,
   onScrubToYearsAgo,
@@ -32,6 +35,8 @@ export function ContextMinimap({
   const trackRef = useRef<HTMLDivElement | null>(null);
   const draggingRef = useRef(false);
   const [trackWidthPx, setTrackWidthPx] = useState(1200);
+  const palette = THEMES[theme];
+  const isLight = theme === 'light';
 
   useEffect(() => {
     const el = trackRef.current;
@@ -52,7 +57,6 @@ export function ContextMinimap({
     [viewport, scaleMode],
   );
 
-  // Exact linear cosmic coordinates on the permanent 13.8B-year bar
   const rawLeftFrac = Math.max(
     0,
     Math.min(1, (UNIVERSE_AGE - leftYA) / UNIVERSE_AGE),
@@ -65,7 +69,6 @@ export function ContextMinimap({
   const trueWidthPx = rawWidthFrac * trackWidthPx;
   const isBeyondTrueScale = trueWidthPx < MIN_HIGHLIGHT_PX;
 
-  // Compute rendered highlight box in pixels (clamped to 5px minimum)
   const clampedWidthPx = Math.max(MIN_HIGHLIGHT_PX, trueWidthPx);
   const centerPx = ((rawLeftFrac + rawRightFrac) / 2) * trackWidthPx;
   const boxLeftPx = Math.max(
@@ -77,17 +80,16 @@ export function ContextMinimap({
   const boxLeftPct = trackWidthPx > 0 ? (boxLeftPx / trackWidthPx) * 100 : 0;
   const boxRightPct = trackWidthPx > 0 ? (boxRightPx / trackWidthPx) * 100 : 100;
 
-  // Milestone pips on the true 13.8B-year linear bar
   const cosmicPips = useMemo(() => {
     return MILESTONES.filter((m) => m.tier <= 2 || m.id === 'today-ai-era').map(
       (m) => ({
         id: m.id,
         pct: ((UNIVERSE_AGE - m.yearsAgo) / UNIVERSE_AGE) * 100,
-        color: CATEGORY_META[m.category].color,
+        color: palette.categoryColors[m.category].color,
         isAi: m.category === 'ai',
       }),
     );
-  }, []);
+  }, [palette]);
 
   const scrubAtClientX = useCallback(
     (clientX: number) => {
@@ -120,14 +122,15 @@ export function ContextMinimap({
     }
   };
 
-  const coneAccent = isBeyondTrueScale ? '#ff5a26' : '#f2f0eb';
+  const coneAccent = isBeyondTrueScale ? palette.aiAccent : palette.ink;
 
   return (
     <section
       aria-label="Full 13.8-billion-year cosmic timeline reference"
-      className="relative z-20 bg-[#060608] px-5 pt-0 pb-3.5"
+      className="relative z-20 px-5 pt-0 pb-3.5 transition-colors duration-200"
+      style={{ backgroundColor: palette.bg }}
     >
-      {/* Optical Projection Cone connecting main viewport edges down to the cosmic bar sliver */}
+      {/* Optical Projection Cone */}
       <div className="pointer-events-none relative h-6 w-full overflow-hidden">
         <svg
           className="h-full w-full"
@@ -141,7 +144,7 @@ export function ContextMinimap({
               <stop
                 offset="100%"
                 stopColor={coneAccent}
-                stopOpacity={isBeyondTrueScale ? '0.16' : '0.07'}
+                stopOpacity={isBeyondTrueScale ? '0.16' : isLight ? '0.09' : '0.07'}
               />
             </linearGradient>
           </defs>
@@ -155,7 +158,7 @@ export function ContextMinimap({
             x2={(boxLeftPct * 10).toFixed(2)}
             y2="24"
             stroke={coneAccent}
-            strokeOpacity={isBeyondTrueScale ? '0.45' : '0.2'}
+            strokeOpacity={isBeyondTrueScale ? '0.5' : isLight ? '0.24' : '0.2'}
             strokeWidth="0.75"
             vectorEffect="non-scaling-stroke"
           />
@@ -165,7 +168,7 @@ export function ContextMinimap({
             x2={(boxRightPct * 10).toFixed(2)}
             y2="24"
             stroke={coneAccent}
-            strokeOpacity={isBeyondTrueScale ? '0.45' : '0.2'}
+            strokeOpacity={isBeyondTrueScale ? '0.5' : isLight ? '0.24' : '0.2'}
             strokeWidth="0.75"
             vectorEffect="non-scaling-stroke"
           />
@@ -180,25 +183,32 @@ export function ContextMinimap({
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
-          className={`relative h-5 w-full cursor-ew-resize overflow-hidden border transition-colors ${
-            isBeyondTrueScale
-              ? 'border-[#ff5a26]/35 bg-[#0c0a0a]'
-              : 'border-white/[0.1] bg-[#0a0a0d]'
-          }`}
+          className="relative h-5 w-full cursor-ew-resize overflow-hidden border transition-colors"
+          style={{
+            borderColor: isBeyondTrueScale
+              ? `${palette.aiAccent}66`
+              : palette.borderStrong,
+            backgroundColor: isBeyondTrueScale
+              ? isLight
+                ? '#f7ece5'
+                : '#0c0a0a'
+              : palette.surface,
+          }}
         >
-          {/* Subtle decade/billion-year architectural ticks (10B, 5B, 1B YA) */}
           {[10e9, 5e9, 1e9].map((ya) => {
             const pct = ((UNIVERSE_AGE - ya) / UNIVERSE_AGE) * 100;
             return (
               <span
                 key={ya}
-                className="pointer-events-none absolute top-0 bottom-0 w-px bg-white/[0.06]"
-                style={{ left: `${pct}%` }}
+                className="pointer-events-none absolute top-0 bottom-0 w-px"
+                style={{
+                  left: `${pct}%`,
+                  backgroundColor: palette.border,
+                }}
               />
             );
           })}
 
-          {/* Major cosmic milestones plotted at true linear position */}
           {cosmicPips.map((m) => (
             <span
               key={m.id}
@@ -206,51 +216,69 @@ export function ContextMinimap({
               style={{
                 left: `${m.pct}%`,
                 backgroundColor: m.color,
-                opacity: m.isAi ? 0.95 : 0.45,
+                opacity: m.isAi ? 0.95 : 0.55,
               }}
             />
           ))}
 
-          {/* Active Viewport Highlight (exact proportion, or clamped to 5px with warning pulse) */}
+          {/* Active Viewport Highlight */}
           <div
             className={`pointer-events-none absolute top-0 bottom-0 ${
-              isBeyondTrueScale
-                ? 'animate-signal-pulse border border-[#ff7a4d] bg-[#ff5a26]'
-                : 'border-x border-[#f2f0eb]/80 bg-[#f2f0eb]/12'
+              isBeyondTrueScale ? 'animate-signal-pulse border' : 'border-x'
             }`}
             style={{
               left: `${boxLeftPx}px`,
               width: `${clampedWidthPx}px`,
+              backgroundColor: isBeyondTrueScale
+                ? palette.aiAccent
+                : isLight
+                  ? 'rgba(24, 22, 19, 0.1)'
+                  : 'rgba(242, 240, 235, 0.12)',
+              borderColor: isBeyondTrueScale
+                ? palette.aiAccent
+                : isLight
+                  ? 'rgba(24, 22, 19, 0.72)'
+                  : 'rgba(242, 240, 235, 0.8)',
             }}
           />
         </div>
 
         {/* Bottom Architectural Readout Strip */}
         <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] tracking-wider uppercase">
-          <span className="font-mono-num text-[#7c7b77]">
+          <span
+            className="font-mono-num"
+            style={{ color: palette.inkMuted }}
+          >
             13.8 BYA · Big Bang
           </span>
 
           {isBeyondTrueScale ? (
             <div
               role="status"
-              className="font-mono-num inline-flex items-center gap-1.5 text-[#ff7847]"
+              className="font-mono-num inline-flex items-center gap-1.5"
+              style={{ color: palette.aiAccent }}
             >
               <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
               <span>
                 Beyond true scale — actual window {formatPixelWidth(trueWidthPx)}{' '}
-                <span className="text-[#9e9b95]">(clamped to 5px)</span>
+                <span style={{ color: palette.inkMuted }}>(clamped to 5px)</span>
                 {' · '}
                 {formatCosmicPercent(spanYears)} of universe
               </span>
             </div>
           ) : (
-            <span className="font-mono-num text-[#b5b3ad]">
+            <span
+              className="font-mono-num"
+              style={{ color: palette.inkSecondary }}
+            >
               Viewing {formatCosmicPercent(spanYears)} of cosmic history
             </span>
           )}
 
-          <span className="font-mono-num text-[#7c7b77]">
+          <span
+            className="font-mono-num"
+            style={{ color: palette.inkMuted }}
+          >
             Today · 2026
           </span>
         </div>

@@ -1,9 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  CATEGORY_META,
-  MILESTONES,
-  type Milestone,
-} from '../data/milestones';
+import { MILESTONES, type Milestone } from '../data/milestones';
 import {
   clampViewport,
   formatAxisTick,
@@ -16,8 +12,10 @@ import {
   type ScaleMode,
   type Viewport,
 } from '../engine/timelineMath';
+import { THEMES, type ThemeMode } from '../theme';
 
 interface TimelineCanvasProps {
+  theme: ThemeMode;
   viewport: Viewport;
   scaleMode: ScaleMode;
   selectedMilestoneId: string | null;
@@ -41,33 +39,34 @@ interface PlacedInterval {
   maxX: number;
 }
 
-interface StarPoint {
+interface TexturePoint {
   nx: number;
   ny: number;
   r: number;
   alpha: number;
 }
 
-/** Deterministic subtle starlight dust field (zero flicker across frames) */
-function createStarfield(count: number): StarPoint[] {
-  const stars: StarPoint[] = [];
+/** Deterministic micro-texture points (starlight in dark mode, archival paper fibers in light mode) */
+function createTextureField(count: number): TexturePoint[] {
+  const pts: TexturePoint[] = [];
   let seed = 4219;
   const rand = () => {
     seed = (seed * 16807) % 2147483647;
     return (seed - 1) / 2147483646;
   };
   for (let i = 0; i < count; i++) {
-    stars.push({
+    pts.push({
       nx: rand(),
       ny: rand(),
       r: rand() > 0.85 ? 1.1 : 0.65,
-      alpha: 0.04 + rand() * 0.14,
+      alpha: 0.035 + rand() * 0.12,
     });
   }
-  return stars;
+  return pts;
 }
 
 export function TimelineCanvas({
+  theme,
   viewport,
   scaleMode,
   selectedMilestoneId,
@@ -83,7 +82,7 @@ export function TimelineCanvas({
   const [cursorX, setCursorX] = useState<number | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
-  const stars = useMemo(() => createStarfield(95), []);
+  const texturePoints = useMemo(() => createTextureField(120), []);
 
   const dragRef = useRef<{
     active: boolean;
@@ -160,6 +159,8 @@ export function TimelineCanvas({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    const palette = THEMES[theme];
+    const isLight = theme === 'light';
     const { width, height } = size;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     if (
@@ -173,19 +174,21 @@ export function TimelineCanvas({
 
     const axisY = Math.round(height * 0.54);
 
-    // 1. Pure Matte Gallery Obsidian Background
-    ctx.fillStyle = '#060608';
+    // 1. Background Surface (Obsidian or Warm Archival Paper)
+    ctx.fillStyle = palette.bg;
     ctx.fillRect(0, 0, width, height);
 
-    // Subtle atmospheric starlight dust
-    for (const s of stars) {
-      ctx.fillStyle = `rgba(242, 240, 235, ${s.alpha})`;
+    // Subtle procedural grain (starlight dust on obsidian, cotton paper fibers on paper)
+    for (const pt of texturePoints) {
+      ctx.fillStyle = isLight
+        ? `rgba(82, 68, 50, ${pt.alpha * 0.6})`
+        : `rgba(242, 240, 235, ${pt.alpha})`;
       ctx.beginPath();
-      ctx.arc(s.nx * width, s.ny * height, s.r, 0, Math.PI * 2);
+      ctx.arc(pt.nx * width, pt.ny * height, pt.r, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // 2. Incandescent AI Era Light Shaft (2012 - Today)
+    // 2. AI Era Vermilion Shaft (2012 - Today)
     const aiStartX = yearsAgoToScreenX(14.5, viewport, width, scaleMode);
     const todayX = yearsAgoToScreenX(0, viewport, width, scaleMode);
     if (todayX > -40 && aiStartX < width + 40) {
@@ -194,24 +197,23 @@ export function TimelineCanvas({
       const zoneW = Math.max(3, zoneRight - zoneLeft);
 
       const aiGlow = ctx.createLinearGradient(zoneLeft, 0, zoneRight, 0);
-      aiGlow.addColorStop(0, 'rgba(255, 90, 38, 0.0)');
-      aiGlow.addColorStop(0.7, 'rgba(255, 90, 38, 0.045)');
-      aiGlow.addColorStop(1, 'rgba(255, 90, 38, 0.11)');
+      aiGlow.addColorStop(0, 'rgba(217, 56, 11, 0)');
+      aiGlow.addColorStop(0.7, palette.aiZoneMid);
+      aiGlow.addColorStop(1, palette.aiZoneEnd);
       ctx.fillStyle = aiGlow;
       ctx.fillRect(zoneLeft, 0, zoneW, height);
 
-      // When compressed into a razor sliver in Linear mode, draw a luminous gallery beam
       if (zoneW < 18 && todayX >= 0 && todayX <= width) {
         const beam = ctx.createLinearGradient(todayX - 28, 0, todayX + 28, 0);
-        beam.addColorStop(0, 'rgba(255, 90, 38, 0)');
-        beam.addColorStop(0.5, 'rgba(255, 90, 38, 0.24)');
-        beam.addColorStop(1, 'rgba(255, 90, 38, 0)');
+        beam.addColorStop(0, 'rgba(217, 56, 11, 0)');
+        beam.addColorStop(0.5, palette.aiBeamMid);
+        beam.addColorStop(1, 'rgba(217, 56, 11, 0)');
         ctx.fillStyle = beam;
         ctx.fillRect(todayX - 28, 0, 56, height);
       }
     }
 
-    // 3. Whisper-thin Architectural Gridlines & Bottom Monospace Ticks
+    // 3. Architectural Gridlines & Bottom Monospace Ticks
     const ticks = generateTicks(viewport, scaleMode, width);
     ctx.font = '400 10px "IBM Plex Mono", ui-monospace, monospace';
     ctx.textAlign = 'center';
@@ -227,15 +229,14 @@ export function TimelineCanvas({
       .sort((a, b) => a.x - b.x);
 
     for (const tick of tickCoords) {
-      ctx.strokeStyle = 'rgba(242, 240, 235, 0.045)';
+      ctx.strokeStyle = palette.gridLine;
       ctx.lineWidth = 0.75;
       ctx.beginPath();
       ctx.moveTo(tick.x, 0);
       ctx.lineTo(tick.x, height - 26);
       ctx.stroke();
 
-      // Delicate axis reticle tick
-      ctx.strokeStyle = 'rgba(242, 240, 235, 0.22)';
+      ctx.strokeStyle = palette.reticleTick;
       ctx.beginPath();
       ctx.moveTo(tick.x, axisY - 4);
       ctx.lineTo(tick.x, axisY + 4);
@@ -249,14 +250,13 @@ export function TimelineCanvas({
         tick.x > 32 &&
         tick.x < width - 32
       ) {
-        ctx.fillStyle = 'rgba(242, 240, 235, 0.42)';
+        ctx.fillStyle = palette.inkMuted;
         ctx.fillText(label, tick.x, height - 13);
         lastTickLabelRight = tick.x + labelW / 2;
       }
     }
 
-    // 4. Kinetic Vertical Light Filaments for ALL in-view milestones
-    // Creates a dramatic compression of light as milestones accelerate toward 2026
+    // 4. Vertical Light / Ink Filaments for ALL in-view milestones
     const maxTier = getMaxVisibleTier(viewport, scaleMode);
     const inViewCandidates: { milestone: Milestone; x: number }[] = [];
 
@@ -265,7 +265,7 @@ export function TimelineCanvas({
       if (x < -120 || x > width + 120) continue;
 
       if (x >= 0 && x <= width) {
-        const meta = CATEGORY_META[m.category];
+        const cat = palette.categoryColors[m.category];
         const isAi = m.category === 'ai';
         const rayH = isAi ? 44 : m.tier === 1 ? 34 : 20;
         const rayGrad = ctx.createLinearGradient(
@@ -277,7 +277,7 @@ export function TimelineCanvas({
         rayGrad.addColorStop(0, 'rgba(0,0,0,0)');
         rayGrad.addColorStop(
           0.5,
-          isAi ? 'rgba(255, 90, 38, 0.42)' : 'rgba(242, 240, 235, 0.16)',
+          isAi ? palette.filamentAi : palette.filamentDefault,
         );
         rayGrad.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.strokeStyle = rayGrad;
@@ -287,9 +287,8 @@ export function TimelineCanvas({
         ctx.lineTo(x, axisY + rayH);
         ctx.stroke();
 
-        // Pinpoint on spine
-        ctx.fillStyle = meta.color;
-        ctx.globalAlpha = isAi ? 0.85 : 0.45;
+        ctx.fillStyle = cat.color;
+        ctx.globalAlpha = isAi ? 0.85 : 0.55;
         ctx.beginPath();
         ctx.arc(x, axisY, isAi ? 1.8 : 1.4, 0, Math.PI * 2);
         ctx.fill();
@@ -312,17 +311,16 @@ export function TimelineCanvas({
     const spineEnd = Math.max(0, Math.min(width, todayX));
 
     if (spineEnd > spineStart) {
-      ctx.strokeStyle = 'rgba(242, 240, 235, 0.28)';
+      ctx.strokeStyle = palette.spine;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(spineStart, axisY);
       ctx.lineTo(spineEnd, axisY);
       ctx.stroke();
 
-      // Highlight the AI Era segment of the spine in incandescent vermilion
       const aiSegStart = Math.max(spineStart, Math.min(spineEnd, aiStartX));
       if (spineEnd > aiSegStart) {
-        ctx.strokeStyle = '#ff5a26';
+        ctx.strokeStyle = palette.aiAccent;
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.moveTo(aiSegStart, axisY);
@@ -331,7 +329,7 @@ export function TimelineCanvas({
       }
     }
 
-    // 6. Deterministic Priority-Sorted Bare Editorial Typography Placement
+    // 6. Deterministic Bare Editorial Typography Placement
     inViewCandidates.sort((a, b) => {
       if (a.milestone.tier !== b.milestone.tier) {
         return a.milestone.tier - b.milestone.tier;
@@ -339,7 +337,10 @@ export function TimelineCanvas({
       return a.milestone.yearsAgo - b.milestone.yearsAgo;
     });
 
-    const laneSpacing = Math.max(48, Math.min(62, Math.floor((height - 150) / 6.6)));
+    const laneSpacing = Math.max(
+      48,
+      Math.min(62, Math.floor((height - 150) / 6.6)),
+    );
     const lanes = [
       { id: -1, y: axisY - laneSpacing },
       { id: 1, y: axisY + laneSpacing },
@@ -352,7 +353,6 @@ export function TimelineCanvas({
     const occupied = new Map<number, PlacedInterval[]>();
     for (const l of lanes) occupied.set(l.id, []);
 
-    // Reserve top-left typographic telemetry margin
     const hudRight = width < 640 ? 280 : 390;
     const hudBottom = width < 640 ? 115 : 108;
 
@@ -380,8 +380,6 @@ export function TimelineCanvas({
       const dateW = ctx.measureText(milestone.dateLabel).width;
       const boxW = Math.max(titleW, dateW) + 18;
 
-      // Anchor text slightly to the right of the hairline leader (architectural plate style),
-      // flipping left only near the right edge of the canvas
       let boxX = x + 8;
       if (boxX + boxW > width - 16) {
         boxX = x - boxW - 8;
@@ -428,15 +426,14 @@ export function TimelineCanvas({
 
     for (const { milestone, x } of unlabelledDots) {
       if (x < -10 || x > width + 10) continue;
-      const meta = CATEGORY_META[milestone.category];
-      ctx.fillStyle = meta.color;
+      const cat = palette.categoryColors[milestone.category];
+      ctx.fillStyle = cat.color;
       ctx.beginPath();
       ctx.arc(x, axisY, 3, 0, Math.PI * 2);
       ctx.fill();
       newHitTargets.push({ milestone, dotX: x, dotY: axisY });
     }
 
-    // Draw selected/hovered last so they sit cleanly above neighbors
     placedLabels.sort((a, b) => {
       const aTop =
         a.milestone.id === selectedMilestoneId
@@ -455,30 +452,30 @@ export function TimelineCanvas({
 
     for (const p of placedLabels) {
       const { milestone, x, laneY, boxX, boxY, boxW, boxH: h, labelText } = p;
-      const meta = CATEGORY_META[milestone.category];
+      const cat = palette.categoryColors[milestone.category];
       const isSelected = milestone.id === selectedMilestoneId;
       const isHovered = milestone.id === hoveredId;
       const isAi = milestone.category === 'ai';
       const isAbove = laneY < axisY;
       const textOnRight = boxX >= x;
 
-      // Whisper-thin architectural leader hairline
+      // Architectural leader hairline
       const leaderEndY = isAbove ? boxY + 6 : boxY + h - 6;
       ctx.strokeStyle =
         isSelected || isHovered
-          ? meta.color
+          ? cat.color
           : isAi
-            ? 'rgba(255, 90, 38, 0.5)'
-            : 'rgba(242, 240, 235, 0.22)';
+            ? palette.leaderAi
+            : palette.leaderDefault;
       ctx.lineWidth = isSelected || isHovered ? 1.25 : 0.75;
       ctx.beginPath();
       ctx.moveTo(x, axisY);
       ctx.lineTo(x, leaderEndY);
       ctx.stroke();
 
-      // Luminous star pinpoint on spine
+      // Axis node pinpoint
       if (isSelected || isHovered || isAi || milestone.tier === 1) {
-        ctx.fillStyle = meta.glow;
+        ctx.fillStyle = cat.glow;
         ctx.beginPath();
         ctx.arc(
           x,
@@ -489,7 +486,12 @@ export function TimelineCanvas({
         );
         ctx.fill();
       }
-      ctx.fillStyle = isSelected || isHovered ? '#ffffff' : meta.color;
+      ctx.fillStyle =
+        isSelected || isHovered
+          ? isLight
+            ? '#181613'
+            : '#ffffff'
+          : cat.color;
       ctx.beginPath();
       ctx.arc(
         x,
@@ -500,35 +502,33 @@ export function TimelineCanvas({
       );
       ctx.fill();
 
-      // Bare Floating Typography (no card box or borders)
+      // Bare Floating Typography
       const textX = textOnRight ? boxX + 2 : boxX + boxW - 2;
       ctx.textAlign = textOnRight ? 'left' : 'right';
       ctx.textBaseline = 'top';
 
-      // Subtle dark scrim behind text only if hovered/selected so it stays razor crisp
       if (isSelected || isHovered) {
-        ctx.fillStyle = 'rgba(6, 6, 8, 0.78)';
+        ctx.fillStyle = palette.scrim;
         ctx.fillRect(boxX - 4, boxY - 2, boxW + 8, h + 4);
       }
 
-      // Delicate vertical mineral tick beside the label
-      ctx.fillStyle = meta.color;
-      ctx.fillRect(
-        textOnRight ? x - 0.75 : x - 0.75,
-        boxY + 4,
-        1.5,
-        h - 8,
-      );
+      // Vertical mineral ink tick beside label
+      ctx.fillStyle = cat.color;
+      ctx.fillRect(x - 0.75, boxY + 4, 1.5, h - 8);
 
       // Milestone Title
       ctx.font = `${isSelected || isHovered ? '600' : '500'} 13px "Space Grotesk", "Inter", sans-serif`;
-      ctx.fillStyle = isSelected || isHovered ? '#ffffff' : '#f2f0eb';
+      ctx.fillStyle =
+        isSelected || isHovered
+          ? isLight
+            ? '#0c0b09'
+            : '#ffffff'
+          : palette.ink;
       ctx.fillText(labelText, textX, boxY + 2);
 
-      // Subtle hairline underline on hover/selection
       if (isSelected || isHovered) {
         const tw = ctx.measureText(labelText).width;
-        ctx.strokeStyle = meta.color;
+        ctx.strokeStyle = cat.color;
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(textOnRight ? textX : textX - tw, boxY + 18);
@@ -538,7 +538,7 @@ export function TimelineCanvas({
 
       // Monospace Date Sublabel
       ctx.font = '400 10px "IBM Plex Mono", ui-monospace, monospace';
-      ctx.fillStyle = isAi ? '#ff7b52' : '#85837e';
+      ctx.fillStyle = isAi ? palette.aiAccent : palette.inkMuted;
       ctx.fillText(milestone.dateLabel, textX, boxY + 20);
 
       newHitTargets.push({
@@ -558,7 +558,7 @@ export function TimelineCanvas({
     if (cursorX !== null && cursorX >= 0 && cursorX <= width && !isDragging) {
       const cursorYA = screenXToYearsAgo(cursorX, viewport, width, scaleMode);
       ctx.save();
-      ctx.strokeStyle = 'rgba(242, 240, 235, 0.16)';
+      ctx.strokeStyle = palette.reticleTick;
       ctx.lineWidth = 0.75;
       ctx.beginPath();
       ctx.moveTo(cursorX, 0);
@@ -571,12 +571,12 @@ export function TimelineCanvas({
         const tw = ctx.measureText(readout).width + 12;
         const rx = Math.max(6, Math.min(width - tw - 6, cursorX - tw / 2));
         const ry = height - 22;
-        ctx.fillStyle = '#060608';
+        ctx.fillStyle = palette.surface;
         ctx.fillRect(rx, ry, tw, 17);
-        ctx.strokeStyle = 'rgba(242, 240, 235, 0.28)';
+        ctx.strokeStyle = palette.borderStrong;
         ctx.lineWidth = 0.75;
         ctx.strokeRect(rx, ry, tw, 17);
-        ctx.fillStyle = '#f2f0eb';
+        ctx.fillStyle = palette.ink;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(readout, rx + tw / 2, ry + 9);
@@ -584,6 +584,7 @@ export function TimelineCanvas({
       ctx.restore();
     }
   }, [
+    theme,
     size,
     viewport,
     scaleMode,
@@ -591,7 +592,7 @@ export function TimelineCanvas({
     hoveredId,
     cursorX,
     isDragging,
-    stars,
+    texturePoints,
   ]);
 
   const hitTest = useCallback((x: number, y: number): Milestone | null => {
