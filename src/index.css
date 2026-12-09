@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: #060608;
+    color: #f2f0eb;
+    font-family: var(--font-sans);
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Native <dialog> modal scroll containment & gallery backdrop */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(4, 4, 6, 0.8);
+  backdrop-filter: blur(10px);
+}
+
+/* Subtle hair-thin scrollbars */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(242, 240, 235, 0.16);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(242, 240, 235, 0.32);
+}
+
+@keyframes signalPulse {
+  0%, 100% {
+    opacity: 0.72;
+    box-shadow: 0 0 10px 1px rgba(255, 90, 38, 0.75);
+  }
+  50% {
+    opacity: 1;
+    box-shadow: 0 0 16px 3px rgba(255, 90, 38, 0.95);
+  }
+}
+
+.animate-signal-pulse {
+  animation: signalPulse 2.2s ease-in-out infinite;
+}
