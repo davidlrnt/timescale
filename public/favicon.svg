@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="curveGrad" x1="10" y1="50" x2="52" y2="14" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9aa8c2" />
+      <stop offset="55%" stop-color="#f2f0eb" />
+      <stop offset="100%" stop-color="#ff5a26" />
+    </linearGradient>
+    <radialGradient id="aiGlow" cx="50" cy="14" r="14" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ff5a26" stop-opacity="0.7" />
+      <stop offset="100%" stop-color="#ff5a26" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <!-- Matte obsidian gallery tile -->
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#060608" stroke="#2a2a30" stroke-width="2" />
+
+  <!-- Subtle baseline axis -->
+  <line x1="10" y1="48" x2="54" y2="48" stroke="#f2f0eb" stroke-opacity="0.18" stroke-width="1.5" />
+
+  <!-- Soft incandescent aura around the AI peak -->
+  <circle cx="50" cy="14" r="14" fill="url(#aiGlow)" />
+
+  <!-- Exponential evolution curve -->
+  <path
+    d="M 12 48 C 28 48, 39 47, 45 36 C 48 30, 49.5 22, 50 14"
+    fill="none"
+    stroke="url(#curveGrad)"
+    stroke-width="4"
+    stroke-linecap="round"
+  />
+
+  <!-- Origin star (Big Bang) -->
+  <circle cx="12" cy="48" r="2.6" fill="#9aa8c2" />
+
+  <!-- Present peak star (AI Era) -->
+  <circle cx="50" cy="14" r="4.5" fill="#ff5a26" />
+  <circle cx="50" cy="14" r="1.8" fill="#fff4ee" />
+</svg>
