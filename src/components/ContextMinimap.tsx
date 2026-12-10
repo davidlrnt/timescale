@@ -140,11 +140,19 @@ export function ContextMinimap({
         >
           <defs>
             <linearGradient id="coneFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={coneAccent} stopOpacity="0.01" />
+              <stop offset="0%" stopColor={coneAccent} stopOpacity="0.015" />
               <stop
                 offset="100%"
                 stopColor={coneAccent}
-                stopOpacity={isBeyondTrueScale ? '0.16' : isLight ? '0.09' : '0.07'}
+                stopOpacity={
+                  isBeyondTrueScale
+                    ? isLight
+                      ? '0.24'
+                      : '0.16'
+                    : isLight
+                      ? '0.16'
+                      : '0.07'
+                }
               />
             </linearGradient>
           </defs>
@@ -158,8 +166,16 @@ export function ContextMinimap({
             x2={(boxLeftPct * 10).toFixed(2)}
             y2="24"
             stroke={coneAccent}
-            strokeOpacity={isBeyondTrueScale ? '0.5' : isLight ? '0.24' : '0.2'}
-            strokeWidth="0.75"
+            strokeOpacity={
+              isBeyondTrueScale
+                ? isLight
+                  ? '0.72'
+                  : '0.5'
+                : isLight
+                  ? '0.42'
+                  : '0.2'
+            }
+            strokeWidth={isLight ? '1' : '0.75'}
             vectorEffect="non-scaling-stroke"
           />
           <line
@@ -168,8 +184,16 @@ export function ContextMinimap({
             x2={(boxRightPct * 10).toFixed(2)}
             y2="24"
             stroke={coneAccent}
-            strokeOpacity={isBeyondTrueScale ? '0.5' : isLight ? '0.24' : '0.2'}
-            strokeWidth="0.75"
+            strokeOpacity={
+              isBeyondTrueScale
+                ? isLight
+                  ? '0.72'
+                  : '0.5'
+                : isLight
+                  ? '0.42'
+                  : '0.2'
+            }
+            strokeWidth={isLight ? '1' : '0.75'}
             vectorEffect="non-scaling-stroke"
           />
         </svg>
@@ -186,13 +210,17 @@ export function ContextMinimap({
           className="relative h-5 w-full cursor-ew-resize overflow-hidden border transition-colors"
           style={{
             borderColor: isBeyondTrueScale
-              ? `${palette.aiAccent}66`
+              ? isLight
+                ? 'rgba(200, 40, 0, 0.55)'
+                : `${palette.aiAccent}66`
               : palette.borderStrong,
             backgroundColor: isBeyondTrueScale
               ? isLight
-                ? '#f7ece5'
+                ? '#e9ddd2'
                 : '#0c0a0a'
-              : palette.surface,
+              : isLight
+                ? '#e6dfd1'
+                : palette.surface,
           }}
         >
           {[10e9, 5e9, 1e9].map((ya) => {
@@ -203,7 +231,9 @@ export function ContextMinimap({
                 className="pointer-events-none absolute top-0 bottom-0 w-px"
                 style={{
                   left: `${pct}%`,
-                  backgroundColor: palette.border,
+                  backgroundColor: isLight
+                    ? 'rgba(18, 16, 14, 0.16)'
+                    : palette.border,
                 }}
               />
             );
@@ -212,11 +242,11 @@ export function ContextMinimap({
           {cosmicPips.map((m) => (
             <span
               key={m.id}
-              className="pointer-events-none absolute top-1.5 bottom-1.5 w-px"
+              className="pointer-events-none absolute top-1 bottom-1 w-[1.5px]"
               style={{
                 left: `${m.pct}%`,
                 backgroundColor: m.color,
-                opacity: m.isAi ? 0.95 : 0.55,
+                opacity: m.isAi ? 1 : isLight ? 0.75 : 0.55,
               }}
             />
           ))}
@@ -224,7 +254,7 @@ export function ContextMinimap({
           {/* Active Viewport Highlight */}
           <div
             className={`pointer-events-none absolute top-0 bottom-0 ${
-              isBeyondTrueScale ? 'animate-signal-pulse border' : 'border-x'
+              isBeyondTrueScale ? 'animate-signal-pulse border' : 'border-x-2'
             }`}
             style={{
               left: `${boxLeftPx}px`,
@@ -232,13 +262,15 @@ export function ContextMinimap({
               backgroundColor: isBeyondTrueScale
                 ? palette.aiAccent
                 : isLight
-                  ? 'rgba(24, 22, 19, 0.1)'
-                  : 'rgba(242, 240, 235, 0.12)',
+                  ? 'rgba(18, 16, 14, 0.22)'
+                  : 'rgba(242, 240, 235, 0.14)',
               borderColor: isBeyondTrueScale
-                ? palette.aiAccent
+                ? isLight
+                  ? '#12100e'
+                  : palette.aiAccent
                 : isLight
-                  ? 'rgba(24, 22, 19, 0.72)'
-                  : 'rgba(242, 240, 235, 0.8)',
+                  ? '#12100e'
+                  : 'rgba(242, 240, 235, 0.85)',
             }}
           />
         </div>

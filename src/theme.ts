@@ -70,31 +70,31 @@ export const THEMES: Record<ThemeMode, ThemePalette> = {
     bg: '#f4efe6', // warm archival cotton paper
     surface: '#faf6ee',
     surfaceElevated: '#fcf9f3',
-    ink: '#181613', // deep carbon ink
-    inkSecondary: '#4a453e',
-    inkMuted: '#6f695f',
-    inkFaint: '#968f83',
-    border: 'rgba(24, 22, 19, 0.1)',
-    borderStrong: 'rgba(24, 22, 19, 0.2)',
-    gridLine: 'rgba(24, 22, 19, 0.065)',
-    spine: 'rgba(24, 22, 19, 0.34)',
-    reticleTick: 'rgba(24, 22, 19, 0.28)',
-    aiAccent: '#d9380b', // archival international vermilion ink
-    aiAccentSoft: '#c23008',
-    aiBeamMid: 'rgba(217, 56, 11, 0.18)',
-    aiZoneMid: 'rgba(217, 56, 11, 0.04)',
-    aiZoneEnd: 'rgba(217, 56, 11, 0.1)',
-    filamentDefault: 'rgba(24, 22, 19, 0.18)',
-    filamentAi: 'rgba(217, 56, 11, 0.45)',
-    leaderDefault: 'rgba(24, 22, 19, 0.26)',
-    leaderAi: 'rgba(217, 56, 11, 0.52)',
-    scrim: 'rgba(244, 239, 230, 0.86)',
+    ink: '#12100e', // deep carbon ink (~16:1)
+    inkSecondary: '#302c27', // rich editorial body ink (~11.5:1)
+    inkMuted: '#4d473f', // crisp metadata/date ink (~7.5:1)
+    inkFaint: '#5e584e', // readable secondary numerals (~5.8:1)
+    border: 'rgba(18, 16, 14, 0.16)',
+    borderStrong: 'rgba(18, 16, 14, 0.34)',
+    gridLine: 'rgba(18, 16, 14, 0.09)',
+    spine: 'rgba(18, 16, 14, 0.52)',
+    reticleTick: 'rgba(18, 16, 14, 0.42)',
+    aiAccent: '#c82800', // rich international vermilion ink (~5.6:1)
+    aiAccentSoft: '#a82200',
+    aiBeamMid: 'rgba(200, 40, 0, 0.22)',
+    aiZoneMid: 'rgba(200, 40, 0, 0.055)',
+    aiZoneEnd: 'rgba(200, 40, 0, 0.13)',
+    filamentDefault: 'rgba(18, 16, 14, 0.26)',
+    filamentAi: 'rgba(200, 40, 0, 0.55)',
+    leaderDefault: 'rgba(18, 16, 14, 0.42)',
+    leaderAi: 'rgba(200, 40, 0, 0.65)',
+    scrim: 'rgba(244, 239, 230, 0.92)',
     categoryColors: {
-      cosmic: { color: '#3b527a', glow: 'rgba(59, 82, 122, 0.26)' },
-      biological: { color: '#2b6b4f', glow: 'rgba(43, 107, 79, 0.26)' },
-      human: { color: '#99621e', glow: 'rgba(153, 98, 30, 0.26)' },
-      technological: { color: '#9c4840', glow: 'rgba(156, 72, 64, 0.26)' },
-      ai: { color: '#d9380b', glow: 'rgba(217, 56, 11, 0.36)' },
+      cosmic: { color: '#273e66', glow: 'rgba(39, 62, 102, 0.28)' },
+      biological: { color: '#1c573c', glow: 'rgba(28, 87, 60, 0.28)' },
+      human: { color: '#7c4b0e', glow: 'rgba(124, 75, 14, 0.28)' },
+      technological: { color: '#82332c', glow: 'rgba(130, 51, 44, 0.28)' },
+      ai: { color: '#c82800', glow: 'rgba(200, 40, 0, 0.38)' },
     },
   },
 };
